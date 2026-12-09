@@ -12,6 +12,14 @@ PATCH
 ### Changed
 - Repository governance and automation updates in progress.
 
+## [2.1.2] - 2026-12-09
+
+### Compatibility
+PATCH (documentation-only)
+
+### Added
+- `CLAUDE.md` with branch, commit, PR and verification conventions for coding agents.
+
 ## [2.1.1] - 2026-05-10
 
 ### Compatibility
