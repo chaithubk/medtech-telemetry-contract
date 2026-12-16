@@ -181,6 +181,43 @@ def compare_schema_nodes(old: dict[str, Any], new: dict[str, Any], path: str, fi
         compare_schema_nodes(old_props[name], new_props[name], f"{path}/properties/{name}", findings)
 
 
+def list_current_schemas(root: Path = Path("schemas")) -> list[str]:
+    return sorted(p.as_posix() for p in root.glob("*/*.schema.json"))
+
+
+def list_schemas_at_tag(tag: str) -> list[str]:
+    out = run_git_show(f"{tag}:schemas") or ""
+    paths: list[str] = []
+    for entry in out.splitlines()[1:]:
+        domain = entry.strip().rstrip("/")
+        if not domain:
+            continue
+        listing = run_git_show(f"{tag}:schemas/{domain}") or ""
+        for name in listing.splitlines()[1:]:
+            if name.strip().endswith(".schema.json"):
+                paths.append(f"schemas/{domain}/{name.strip()}")
+    return sorted(paths)
+
+
+def compare_all_schemas(base_tag: str, findings: list[Finding]) -> None:
+    """Compare every schemas/<domain>/*.schema.json against the same path at base_tag.
+
+    A schema that is new since base_tag is a MINOR change (additive: no existing
+    consumer is affected). A schema removed since base_tag is BREAKING.
+    """
+    current = set(list_current_schemas())
+    previous = set(list_schemas_at_tag(base_tag))
+    for path in sorted(current | previous):
+        if path not in previous:
+            findings.append(Finding("minor", path, "schema added"))
+            continue
+        if path not in current:
+            findings.append(Finding("breaking", path, "schema removed"))
+            continue
+        old = json.loads(run_git_show(f"{base_tag}:{path}") or "{}")
+        compare_schema_nodes(old, load_json(Path(path)), f"{path}#", findings)
+
+
 def classify(findings: list[Finding]) -> str:
     if any(f.kind == "breaking" for f in findings):
         return "BREAKING"
@@ -372,6 +409,11 @@ def main() -> int:
         help="Domain name for multi-domain support (e.g., vitals, predictions, labs)",
     )
     parser.add_argument(
+        "--all-schemas",
+        action="store_true",
+        help="Compare every schemas/<domain>/*.schema.json against --base-tag and classify the release as a whole",
+    )
+    parser.add_argument(
         "--report-file",
         default="",
         help="Optional: write JSON report to file",
@@ -387,7 +429,9 @@ def main() -> int:
     base_tag = args.base_tag.strip() or None
 
     findings: list[Finding] = []
-    if base_tag:
+    if base_tag and args.all_schemas:
+        compare_all_schemas(base_tag, findings)
+    elif base_tag:
         base_schema = load_schema_from_tag(base_tag)
         if base_schema is None:
             print(
