@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-16
+
+### Compatibility
+PATCH (release automation only)
+
+### Fixed
+- `release.yml` now dispatches `notify-consumers-on-release.yml` after a real release. A release created with `GITHUB_TOKEN` does not fire the `release` event, so v2.2.0 notified no consumers. Test mode now dispatches as a dry run.
+
 ## [2.2.0] - 2026-12-16
 
 ### Compatibility
@@ -45,6 +53,7 @@ PATCH (documentation-only / repository-governance)
 - No payload field migration is required for consumers already aligned to the latest schema shape.
 - Consumers should update vendoring/pinning paths from `schemas/vitals/v2.x.json` to `schemas/vitals/vitals.schema.json` and pin by tag/commit.
 
-[Unreleased]: https://github.com/chaithubk/medtech-telemetry-contract/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/chaithubk/medtech-telemetry-contract/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/chaithubk/medtech-telemetry-contract/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/chaithubk/medtech-telemetry-contract/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/chaithubk/medtech-telemetry-contract/releases/tag/v2.1.1
