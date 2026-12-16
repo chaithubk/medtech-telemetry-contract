@@ -6,11 +6,21 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
-### Compatibility
-PATCH
+## [2.2.0] - 2026-12-16
 
-### Changed
-- Repository governance and automation updates in progress.
+### Compatibility
+MINOR
+
+### Added
+- `schemas/predictions/predictions.schema.json`: payload for `medtech/predictions/sepsis` (single writer: edge-analytics).
+- `schemas/predictions/prediction-status.schema.json`: retained payload for `medtech/predictions/status` (`ok` | `degraded`).
+- Examples under `examples/predictions/` and `docs/predictions.md`.
+- `compatibility_guard.py --all-schemas`: classifies every `schemas/<domain>/*.schema.json` against the base tag; a new schema is MINOR, a removed schema is BREAKING.
+
+### Migration Notes
+- The vitals schema is unchanged; vitals consumers need no change.
+- edge-analytics must add `version` to both payloads and validate before publishing.
+- Prediction consumers (telemetry-cloud, clinician-ui) should vendor the new schemas and pin `v2.2.0` in `contract-pin.json`.
 
 ## [2.1.2] - 2026-12-09
 
@@ -35,5 +45,6 @@ PATCH (documentation-only / repository-governance)
 - No payload field migration is required for consumers already aligned to the latest schema shape.
 - Consumers should update vendoring/pinning paths from `schemas/vitals/v2.x.json` to `schemas/vitals/vitals.schema.json` and pin by tag/commit.
 
-[Unreleased]: https://github.com/chaithubk/medtech-telemetry-contract/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/chaithubk/medtech-telemetry-contract/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/chaithubk/medtech-telemetry-contract/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/chaithubk/medtech-telemetry-contract/releases/tag/v2.1.1

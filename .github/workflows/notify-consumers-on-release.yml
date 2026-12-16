@@ -26,6 +26,10 @@ jobs:
         consumer:
           - owner: chaithubk
             repo: medtech-vitals-publisher
+          - owner: chaithubk
+            repo: medtech-edge-analytics
+          - owner: chaithubk
+            repo: medtech-clinician-ui
     steps:
       - name: Validate tag input
         run: |

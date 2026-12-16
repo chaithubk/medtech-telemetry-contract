@@ -9,13 +9,20 @@ contract versions are represented by Git tags and GitHub Releases.
 ```
 medtech-telemetry-contract/
 ├── schemas/
-│   └── vitals/
-│       └── vitals.schema.json
+│   ├── vitals/
+│   │   └── vitals.schema.json
+│   └── predictions/
+│       ├── predictions.schema.json
+│       └── prediction-status.schema.json
 ├── examples/
-│   └── vitals/
-│       └── vitals.example.json
+│   ├── vitals/
+│   │   └── vitals.example.json
+│   └── predictions/
+│       ├── predictions.example.json
+│       └── prediction-status.example.json
 ├── docs/
 │   ├── vitals.md
+│   ├── predictions.md
 │   └── contract-lifecycle.md
 ├── scripts/
 │   ├── compatibility_guard.py
@@ -31,7 +38,9 @@ medtech-telemetry-contract/
 
 | Contract | Canonical Schema | Canonical Example | Documentation |
 |---|---|---|---|
-| Vitals | `schemas/vitals/vitals.schema.json` | `examples/vitals/vitals.example.json` | `docs/vitals.md` |
+| Vitals (`medtech/vitals/latest`) | `schemas/vitals/vitals.schema.json` | `examples/vitals/vitals.example.json` | `docs/vitals.md` |
+| Sepsis prediction (`medtech/predictions/sepsis`) | `schemas/predictions/predictions.schema.json` | `examples/predictions/predictions.example.json` | `docs/predictions.md` |
+| Prediction status (`medtech/predictions/status`) | `schemas/predictions/prediction-status.schema.json` | `examples/predictions/prediction-status.example.json` | `docs/predictions.md` |
 
 ## Versioning and Immutability
 

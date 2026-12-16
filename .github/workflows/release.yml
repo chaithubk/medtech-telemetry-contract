@@ -47,7 +47,7 @@ jobs:
         if: ${{ !inputs.test_mode }}
         run: |
           LATEST_TAG=$(git tag -l "v*" --sort=-v:refname | head -n1)
-          python3 scripts/compatibility_guard.py --base-tag "$LATEST_TAG"
+          python3 scripts/compatibility_guard.py --all-schemas --base-tag "$LATEST_TAG"
 
       - name: Test mode notice
         if: ${{ inputs.test_mode }}

@@ -35,6 +35,14 @@ jobs:
         run: |
           ajv validate --spec=draft7 -s schemas/vitals/vitals.schema.json -d examples/vitals/vitals.example.json
 
+      - name: Validate prediction schemas and examples
+        run: |
+          for name in predictions prediction-status; do
+            ajv compile --spec=draft7 -s "schemas/predictions/${name}.schema.json"
+            ajv validate --spec=draft7 -s "schemas/predictions/${name}.schema.json" \
+              -d "examples/predictions/${name}.example.json"
+          done
+
   compatibility:
     name: Compatibility guard
     if: github.event_name == 'pull_request'
@@ -65,4 +73,4 @@ jobs:
 
       - name: Run compatibility and governance checks
         run: |
-          python3 scripts/compatibility_guard.py --base-tag "${{ steps.latest_tag.outputs.latest_tag }}"
+          python3 scripts/compatibility_guard.py --all-schemas --base-tag "${{ steps.latest_tag.outputs.latest_tag }}"
