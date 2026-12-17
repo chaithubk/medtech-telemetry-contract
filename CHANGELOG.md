@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-17
+
+### Compatibility
+PATCH (metadata only)
+
+### Fixed
+- `schemas/vitals/vitals.schema-manifest.yml` still reported `current_version: "2.1.1"` since v2.2.0, so consumers vendoring the manifest failed their pin-vs-manifest tests. It now tracks `VERSION`, and `compatibility_guard.py` fails when the two differ.
+
 ## [2.2.1] - 2026-12-16
 
 ### Compatibility
