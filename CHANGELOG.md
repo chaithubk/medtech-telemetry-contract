@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+## [2.2.3] - 2026-12-17
+
+### Compatibility
+PATCH (documentation only)
+
+### Added
+- `docs/standards-mapping.md`: informative mapping of vitals fields to FHIR Observation and LOINC, with Sepsis-3 references. No schema change.
+
 ## [2.2.2] - 2026-12-17
 
 ### Compatibility
