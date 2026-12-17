@@ -1,5 +1,7 @@
 # MedTech Telemetry Contract
 
+> **Disclaimer.** Educational project for learning and practising systems engineering, built on public standards (IEC 60601-1-8, HL7 FHIR, MQTT, Yocto, PhysioNet 2019, Synthea) with synthetic data only. Not a clinical device.
+
 This repository is the authoritative schema registry for MedTech telemetry contracts.
 Each contract domain has one canonical schema path that evolves over time. Immutable
 contract versions are represented by Git tags and GitHub Releases.
@@ -123,6 +125,10 @@ Release workflow steps:
 git fetch --tags
 git diff v2.0.0..v2.1.0 -- schemas/vitals/vitals.schema.json
 ```
+
+## Standards Mapping
+
+Informative FHIR/LOINC and Sepsis-3 references: [docs/standards-mapping.md](docs/standards-mapping.md).
 
 ## License
 
