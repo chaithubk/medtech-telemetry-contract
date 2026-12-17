@@ -6,10 +6,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
-## [2.2.4] - 2026-12-17
-
 ### Compatibility
-PATCH (description text only)
+PATCH (description text only; ships with the next release)
 
 ### Changed
 - `predictions.schema.json`: `risk_score` and `risk_level` descriptions state that the 30/70 cut-offs and values are illustrative, not clinically validated.
