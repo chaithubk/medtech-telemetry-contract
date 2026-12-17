@@ -381,6 +381,17 @@ def print_report(result: ComparisonResult) -> None:
         print(f"- [{finding.kind.upper()}] {finding.path}: {finding.details}")
 
 
+def validate_manifest_version(manifest_file: Path, version_file: Path) -> None:
+    """The vitals manifest ships to consumers; its current_version must track VERSION."""
+    current = version_file.read_text(encoding="utf-8").strip()
+    text = manifest_file.read_text(encoding="utf-8")
+    found = set(re.findall(r'^\s*current_version:\s*"?([0-9][^"\s]*)"?\s*$', text, flags=re.MULTILINE))
+    if found != {current}:
+        raise ValueError(
+            f"Manifest {manifest_file} current_version={sorted(found) or 'missing'} does not match VERSION={current}"
+        )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Contract compatibility guard")
     parser.add_argument(
@@ -392,6 +403,11 @@ def main() -> int:
         "--base-tag",
         default="",
         help="Git tag to compare against (e.g., v2.1.0)",
+    )
+    parser.add_argument(
+        "--manifest-file",
+        default="schemas/vitals/vitals.schema-manifest.yml",
+        help="Vitals manifest whose current_version must equal VERSION",
     )
     parser.add_argument(
         "--version-file",
@@ -469,6 +485,8 @@ def main() -> int:
             base_tag=base_tag,
             schema=current_schema if args.validate_metadata else None,
         )
+        if Path(args.manifest_file).exists():
+            validate_manifest_version(Path(args.manifest_file), Path(args.version_file))
     except ValueError as exc:
         print(f"::error::{exc}", file=sys.stderr)
         return 1
