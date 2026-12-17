@@ -131,9 +131,9 @@ Every GitHub Release tagged `v*` MUST trigger `notify-consumers-on-release.yml`,
 | ID | Requirement | Standard Reference |
 |---|---|---|
 | NFR-001 | Schema validation MUST complete in < 30 seconds in CI | — |
-| NFR-002 | Schema fields for alarms (`hr`, `o2_sat`, `temperature`) MUST include unit annotations | IEC 60601-1-8 §6.3 |
+| NFR-002 | Schema fields for alarms (`hr`, `o2_sat`, `temperature`) MUST include unit annotations | IEC 60601-1-8 (alarm data presentation, concept only) |
 | NFR-003 | Field types MUST be unambiguous and machine-parseable | HL7 FHIR R4 data type alignment |
-| NFR-004 | Every schema release MUST be traceable to a CHANGELOG entry | ISO 14971 §8 (risk control traceability) |
+| NFR-004 | Every schema release MUST be traceable to a CHANGELOG entry | ISO 14971 (risk control traceability, concept only) |
 | NFR-005 | Schema MUST include a `quality` field to surface signal confidence | IEC 60601-1-8 alarm condition management |
 
 ---
@@ -145,7 +145,7 @@ Every GitHub Release tagged `v*` MUST trigger `notify-consumers-on-release.yml`,
 | **IEC 60601-1-8:2006+AMD1:2012** | Alarm system requirements; `quality` field maps to alarm condition reliability. Schema governs which fields trigger physiological alarm conditions. |
 | **HL7 v2.x / FHIR R4** | Vitals field names and units (`hr` → LOINC 8867-4, `o2_sat` → LOINC 2708-6) enable downstream FHIR mapping without ETL transformation. |
 | **ISO 14971:2019** | Schema change control is a risk control activity. CHANGELOG and semver history constitute the risk control implementation record. |
-| **IEC 62304:2015** | Schema artifacts are software items under configuration control; GitHub Releases + signed manifests satisfy §8.1 (software configuration management). |
+| **IEC 62304:2015** | Schema artifacts are software items under configuration control; GitHub Releases + signed manifests support software configuration management (§8). |
 | **FDA SW Premarket Guidance (2023)** | Traceable schema versioning supports the Software Bill of Materials and design history file requirements. |
 
 ---

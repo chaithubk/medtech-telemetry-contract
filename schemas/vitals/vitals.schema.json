@@ -117,7 +117,7 @@
     "sepsis_stage": {
       "type": "string",
       "enum": ["none", "sirs", "sepsis", "septic_shock"],
-      "description": "Algorithmic sepsis classification derived from vitals and lab values."
+      "description": "Simplified, illustrative sepsis staging derived from synthetic vitals and lab values. Not a Sepsis-3 implementation and not for clinical use."
     },
     "sepsis_onset_ts": {
       "oneOf": [

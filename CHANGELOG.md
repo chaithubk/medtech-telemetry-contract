@@ -6,6 +6,13 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+### Compatibility
+PATCH (description text only; ships with the next release)
+
+### Changed
+- `predictions.schema.json`: `risk_score` and `risk_level` descriptions state that the 30/70 cut-offs and values are illustrative, not clinically validated.
+- `vitals.schema.json`: `sepsis_stage` description states the staging is simplified and illustrative, not a Sepsis-3 implementation. No structural change.
+
 ## [2.2.3] - 2026-12-17
 
 ### Compatibility
