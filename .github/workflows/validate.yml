@@ -74,3 +74,23 @@ jobs:
       - name: Run compatibility and governance checks
         run: |
           python3 scripts/compatibility_guard.py --all-schemas --base-tag "${{ steps.latest_tag.outputs.latest_tag }}"
+
+  # Aggregate gate: the single required check for branch rulesets. Lists every
+  # job in this workflow; skipped jobs count as passed, failed/cancelled do not.
+  ci-status:
+    name: CI Status
+    if: always()
+    needs: [validate, compatibility]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Evaluate job results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if echo "$RESULTS" | jq -e 'any(.[]; .result == "failure" or .result == "cancelled")' >/dev/null; then
+            echo "::error::One or more CI jobs failed or were cancelled."
+            exit 1
+          fi
