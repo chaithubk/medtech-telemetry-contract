@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ajv validate:*)",
+      "Bash(python3 scripts/compatibility_guard.py:*)"
+    ]
+  }
+}
