@@ -6,20 +6,17 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+## [2.2.3] - 2026-12-17
+
 ### Compatibility
-PATCH (description text only; ships with the next release)
+PATCH (documentation and schema description text only)
+
+### Added
+- `docs/standards-mapping.md`: informative mapping of vitals fields to FHIR Observation and LOINC, with Sepsis-3 references. No schema change.
 
 ### Changed
 - `predictions.schema.json`: `risk_score` and `risk_level` descriptions state that the 30/70 cut-offs and values are illustrative, not clinically validated.
 - `vitals.schema.json`: `sepsis_stage` description states the staging is simplified and illustrative, not a Sepsis-3 implementation. No structural change.
-
-## [2.2.3] - 2026-12-17
-
-### Compatibility
-PATCH (documentation only)
-
-### Added
-- `docs/standards-mapping.md`: informative mapping of vitals fields to FHIR Observation and LOINC, with Sepsis-3 references. No schema change.
 
 ## [2.2.2] - 2026-12-17
 
