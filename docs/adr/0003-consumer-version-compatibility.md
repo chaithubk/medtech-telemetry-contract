@@ -1,6 +1,6 @@
 # ADR 0003: Consumer Contract Version Compatibility
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-19
 - Deciders: Contract maintainers
 
