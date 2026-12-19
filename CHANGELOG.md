@@ -10,7 +10,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 PATCH (documentation and release automation only)
 
 ### Added
-- `docs/adr/0002-vitals-validity-ranges.md`: proposed shared physiological plausibility limits for vitals and the consumer reject rule. No schema change; the matching `minimum`/`maximum` keywords ship with the next contract release.
+- `docs/adr/0002-vitals-validity-ranges.md`: accepted shared physiological plausibility limits for vitals and the consumer reject rule. No schema change; the matching `minimum`/`maximum` keywords ship with the next contract release.
 
 ### Fixed
 - `notify-consumers-on-release.yml` now also dispatches `contract-release-published` to `medtech-telemetry-cloud`, which vendors contract fixtures and was never notified.
