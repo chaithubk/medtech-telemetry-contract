@@ -12,6 +12,7 @@ ACCEPT = "accept"
 ACCEPT_NEWER_MINOR = "accept_newer_minor"
 
 Payload = Dict[str, Any]
+Stripped = Tuple[Payload, List[str]]
 
 _SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 
@@ -45,7 +46,7 @@ def check_version(payload_version: object, pin_version: str) -> str:
     return ACCEPT_NEWER_MINOR if minor > pin_minor else ACCEPT
 
 
-def strip_unknown_fields(payload: Payload, schema: Payload) -> Tuple[Payload, List[str]]:
+def strip_unknown_fields(payload: Payload, schema: Payload) -> Stripped:
     """Drop top-level keys absent from ``schema['properties']``.
 
     Use only for ACCEPT_NEWER_MINOR payloads. Returns the cleaned copy and the
