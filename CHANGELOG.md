@@ -4,19 +4,26 @@ All notable changes to this contract repository are documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning.
 
-## [Unreleased]
+## [3.0.0] - 2026-12-19
 
 ### Compatibility
-PATCH (documentation and release automation only)
+BREAKING (numeric bounds narrowed on nine vitals fields; payloads that validated against 2.x can now be rejected)
+
+### Changed
+- `vitals.schema.json`: inclusive `minimum`/`maximum` on `hr` (20-300), `bp_sys` (30-300), `bp_dia` (10-200), `o2_sat` (30-100), `temperature` (25-45), `respiratory_rate` (2-80), `wbc` (0.1-500), `lactate` (0.1-30) and `creatinine` (0.1-30), exactly as in ADR 0002. Previously these had `minimum: 0` (`temperature` none) and only `o2_sat` had a maximum. `sirs_score` and `qsofa_score` already matched the ADR and are unchanged.
+- `scripts/compatibility_guard.py`: a tightened or newly added `minimum`/`maximum` is classified BREAKING, a loosened or removed one MINOR. Before this, bound changes were invisible to the guard and would have been classed PATCH.
+- `notify-consumers-on-release.yml` dispatches with `secrets.CD_PAT` instead of `CONSUMER_DISPATCH_TOKEN`, so every repo uses one secret name.
 
 ### Added
-- `docs/adr/0002-vitals-validity-ranges.md`: accepted shared physiological plausibility limits for vitals and the consumer reject rule. No schema change; the matching `minimum`/`maximum` keywords ship with the next contract release.
+- `tests/`: boundary and out-of-range tests for every limit, an ADR-table-to-schema parity check, and guard bound-classification tests; run by the `Contract tests` CI job.
+- `docs/adr/0002-vitals-validity-ranges.md`: accepted shared physiological plausibility limits for vitals and the consumer reject rule.
+
+### Migration
+- Producers: keep generated values inside the limits above.
+- Consumers: reject the whole message when a value is outside a limit; do not clamp. Keep `_VITAL_RANGES` (edge-analytics) and `VITAL_RANGES` (telemetry-cloud) equal to the schema bounds.
 
 ### Fixed
 - `notify-consumers-on-release.yml` now also dispatches `contract-release-published` to `medtech-telemetry-cloud`, which vendors contract fixtures and was never notified.
-
-### Changed
-- `notify-consumers-on-release.yml` dispatches with `secrets.CD_PAT` instead of `CONSUMER_DISPATCH_TOKEN`, so every repo uses one secret name.
 
 ## [2.2.3] - 2026-12-17
 
