@@ -10,7 +10,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 PATCH (documentation only)
 
 ### Added
-- `docs/adr/0003-consumer-version-compatibility.md`: proposed single rule for how consumers accept a payload `version` against their pin, how a rejection is handled, and how service releases declare the contract. No schema change.
+- `docs/adr/0003-consumer-version-compatibility.md`: proposed tolerant-reader rule (same MAJOR accepted, newer MINOR with a warning) for consumers' payload `version`, the reject behaviour, and how service releases declare the contract. No schema change.
 
 ## [3.0.1] - 2026-12-19
 
