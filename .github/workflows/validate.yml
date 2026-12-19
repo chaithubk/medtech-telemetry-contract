@@ -43,6 +43,26 @@ jobs:
               -d "examples/predictions/${name}.example.json"
           done
 
+  tests:
+    name: Contract tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies
+        run: pip install pytest jsonschema
+
+      - name: Run contract tests
+        run: pytest tests -q
+
   compatibility:
     name: Compatibility guard
     if: github.event_name == 'pull_request'
@@ -80,7 +100,7 @@ jobs:
   ci-status:
     name: CI Status
     if: always()
-    needs: [validate, compatibility]
+    needs: [validate, tests, compatibility]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}

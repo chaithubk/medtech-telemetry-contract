@@ -109,6 +109,28 @@ def schema_signature(schema: dict[str, Any]) -> tuple[tuple[str, ...], tuple[str
     return (types, enum_values)
 
 
+def compare_bounds(old: dict[str, Any], new: dict[str, Any], path: str, findings: list[Finding]) -> None:
+    """Classify numeric minimum/maximum changes.
+
+    A tighter bound rejects payloads that were valid before (BREAKING); a looser
+    bound accepts more (MINOR). A bound that appears is a tightening, one that
+    disappears is a relaxation.
+    """
+    for keyword, tighter in (("minimum", lambda o, n: n > o), ("maximum", lambda o, n: n < o)):
+        old_bound = old.get(keyword)
+        new_bound = new.get(keyword)
+        if old_bound == new_bound:
+            continue
+        if old_bound is None:
+            findings.append(Finding("breaking", path, f"Bound added: {keyword}={new_bound}"))
+        elif new_bound is None:
+            findings.append(Finding("minor", path, f"Bound removed: {keyword} was {old_bound}"))
+        elif tighter(old_bound, new_bound):
+            findings.append(Finding("breaking", path, f"Bound narrowed: {keyword} {old_bound} -> {new_bound}"))
+        else:
+            findings.append(Finding("minor", path, f"Bound widened: {keyword} {old_bound} -> {new_bound}"))
+
+
 def compare_schema_nodes(old: dict[str, Any], new: dict[str, Any], path: str, findings: list[Finding]) -> None:
     old_types = normalize_types(old)
     new_types = normalize_types(new)
@@ -135,6 +157,8 @@ def compare_schema_nodes(old: dict[str, Any], new: dict[str, Any], path: str, fi
             findings.append(
                 Finding("minor", path, f"Enum expanded: added {sorted(new_set - old_set)}")
             )
+
+    compare_bounds(old, new, path, findings)
 
     old_props = old.get("properties") if isinstance(old.get("properties"), dict) else {}
     new_props = new.get("properties") if isinstance(new.get("properties"), dict) else {}
