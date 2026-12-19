@@ -7,10 +7,11 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 ## [Unreleased]
 
 ### Compatibility
-PATCH (documentation only)
+PATCH (documentation and helpers; no schema change)
 
 ### Added
 - `docs/adr/0003-consumer-version-compatibility.md`: accepted tolerant-reader rule (same MAJOR accepted, newer MINOR with a warning) for consumers' payload `version`, the reject behaviour, and how service releases declare the contract. No schema change.
+- `helpers/python/contract_compat.py` and `helpers/vectors/version-compat.json`: the consumer version-check helper and shared test vectors from ADR 0003, with tests in `tests/test_contract_compat_helper.py`.
 
 ## [3.0.1] - 2026-12-19
 
