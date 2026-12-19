@@ -1,6 +1,6 @@
 # ADR 0002: Shared Vitals Validity Ranges
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-19
 - Deciders: Contract maintainers
 
@@ -22,7 +22,7 @@ The range is a **physiological plausibility limit**: it rejects only values that
 
 Bounds are inclusive. `NaN` and `Infinity` are always out of range.
 
-### 2. Proposed limits
+### 2. Limits
 
 | Field | Unit | Min | Max | Current edge | Basis |
 |---|---|---|---|---|---|
