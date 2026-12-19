@@ -15,6 +15,9 @@ PATCH (documentation and release automation only)
 ### Fixed
 - `notify-consumers-on-release.yml` now also dispatches `contract-release-published` to `medtech-telemetry-cloud`, which vendors contract fixtures and was never notified.
 
+### Changed
+- `notify-consumers-on-release.yml` dispatches with `secrets.CD_PAT` instead of `CONSUMER_DISPATCH_TOKEN`, so every repo uses one secret name.
+
 ## [2.2.3] - 2026-12-17
 
 ### Compatibility

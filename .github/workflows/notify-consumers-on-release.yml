@@ -48,7 +48,7 @@ jobs:
       - name: Dispatch contract-release-published to ${{ matrix.consumer.owner }}/${{ matrix.consumer.repo }}
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
         env:
-          GH_TOKEN: ${{ secrets.CONSUMER_DISPATCH_TOKEN }}
+          GH_TOKEN: ${{ secrets.CD_PAT }}
           CONSUMER_OWNER: ${{ matrix.consumer.owner }}
           CONSUMER_REPO: ${{ matrix.consumer.repo }}
         run: |
