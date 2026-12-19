@@ -30,6 +30,8 @@ jobs:
             repo: medtech-edge-analytics
           - owner: chaithubk
             repo: medtech-clinician-ui
+          - owner: chaithubk
+            repo: medtech-telemetry-cloud
     steps:
       - name: Validate tag input
         run: |
