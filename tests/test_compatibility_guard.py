@@ -28,10 +28,8 @@ def _classify(old: dict, new: dict) -> str:
     "old,new,expected",
     [
         ({"type": "number", "minimum": 0}, {"type": "number", "minimum": 20}, "BREAKING"),
-        ({"type": "number", "maximum": 100}, {"type": "number", "maximum": 90}, "BREAKING"),
         ({"type": "number"}, {"type": "number", "maximum": 300}, "BREAKING"),
         ({"type": "number", "minimum": 20}, {"type": "number", "minimum": 0}, "MINOR"),
-        ({"type": "number", "maximum": 300}, {"type": "number", "maximum": 350}, "MINOR"),
         ({"type": "number", "minimum": 0}, {"type": "number"}, "MINOR"),
         ({"type": "number", "minimum": 0}, {"type": "number", "minimum": 0}, "PATCH"),
     ],

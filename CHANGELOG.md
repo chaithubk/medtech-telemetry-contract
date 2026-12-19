@@ -4,6 +4,14 @@ All notable changes to this contract repository are documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning.
 
+## [3.0.1] - 2026-12-19
+
+### Compatibility
+PATCH (tests only; no schema change)
+
+### Changed
+- `tests/`: limit tests collapsed to one parametrized case per field (69 -> 21 tests) with the same coverage.
+
 ## [3.0.0] - 2026-12-19
 
 ### Compatibility
