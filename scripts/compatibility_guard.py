@@ -43,6 +43,35 @@ def run_git_show(ref_path: str) -> str | None:
         return None
 
 
+def schemas_changed_since(tag: str, schemas_dir: str = "schemas") -> bool:
+    """True if any file under ``schemas_dir`` differs from ``tag`` (working tree, incl. untracked)."""
+    diff = subprocess.run(
+        ["git", "diff", "--quiet", tag, "--", schemas_dir],
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    if diff.returncode not in (0, 1):
+        raise ValueError(f"Unable to diff {schemas_dir} against {tag}")
+    untracked = subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard", "--", schemas_dir],
+        text=True,
+    )
+    return diff.returncode == 1 or bool(untracked.strip())
+
+
+def is_non_release_change(base_tag: str | None, version_file: Path) -> bool:
+    """A PR that changes no schema and keeps VERSION at the released tag needs no version bump.
+
+    Docs, tooling and CI changes merged between releases fall here. Any schema
+    change, or any VERSION change, still goes through full governance.
+    """
+    if not base_tag:
+        return False
+    base_version = base_tag[1:] if base_tag.startswith("v") else base_tag
+    current_version = version_file.read_text(encoding="utf-8").strip()
+    return current_version == base_version and not schemas_changed_since(base_tag)
+
+
 def load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -501,6 +530,14 @@ def main() -> int:
     print_report(result)
 
     try:
+        if is_non_release_change(base_tag, Path(args.version_file)):
+            print(
+                f"No schema changes since {base_tag} and VERSION unchanged; "
+                "skipping release governance (non-release change)."
+            )
+            if Path(args.manifest_file).exists():
+                validate_manifest_version(Path(args.manifest_file), Path(args.version_file))
+            return 0
         # Pass schema for metadata validation
         validate_governance(
             detected_class=result.compatibility,
