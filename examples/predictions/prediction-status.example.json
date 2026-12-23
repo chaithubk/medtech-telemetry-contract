@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
+  "version": "3.0.1",
   "status": "degraded",
   "model_path": "/usr/share/medtech-edge-analytics/models/imx8-compatible-sepsis.tflite",
   "timestamp_ms": 1746376801250

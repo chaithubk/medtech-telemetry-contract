@@ -1,4 +1,4 @@
-"""Bound classification in scripts/compatibility_guard.py."""
+"""Change classification in scripts/compatibility_guard.py."""
 
 from __future__ import annotations
 
@@ -36,6 +36,69 @@ def _classify(old: dict, new: dict) -> str:
 )
 def test_bound_changes(old, new, expected):
     assert _classify(old, new) == expected
+
+
+@pytest.mark.parametrize(
+    "old,new,expected",
+    [
+        # A constraint that appears rejects payloads that were valid before.
+        ({"type": "string"}, {"type": "string", "enum": ["a"]}, "BREAKING"),
+        ({"type": "string"}, {"type": "string", "pattern": "^a"}, "BREAKING"),
+        ({"type": "string"}, {"type": "string", "minLength": 1}, "BREAKING"),
+        ({"type": "string"}, {"type": "string", "maxLength": 9}, "BREAKING"),
+        ({"type": "string"}, {"type": "string", "const": "a"}, "BREAKING"),
+        ({"type": "number"}, {"type": "number", "exclusiveMinimum": 0}, "BREAKING"),
+        ({"type": "number"}, {"type": "number", "multipleOf": 5}, "BREAKING"),
+        ({}, {"type": "number"}, "BREAKING"),
+        ({"type": "object"}, {"type": "object", "additionalProperties": False}, "BREAKING"),
+        ({"type": "array"}, {"type": "array", "items": {"type": "string"}}, "BREAKING"),
+        # A keyword the guard has never heard of.
+        ({"type": "string"}, {"type": "string", "futureKeyword": 1}, "BREAKING"),
+        ({"type": "string", "futureKeyword": 1}, {"type": "string"}, "BREAKING"),
+        # Changed values.
+        ({"pattern": "^a"}, {"pattern": "^b"}, "BREAKING"),
+        ({"const": 1}, {"const": True}, "BREAKING"),
+        ({"minLength": 1}, {"minLength": 2}, "BREAKING"),
+        ({"minLength": 2}, {"minLength": 1}, "MINOR"),
+        ({"maxLength": 9}, {"maxLength": 8}, "BREAKING"),
+        ({"minimum": 0}, {"exclusiveMinimum": 0}, "BREAKING"),
+        ({"enum": [1, None]}, {"enum": [1]}, "BREAKING"),
+        ({"enum": ["a"]}, {"enum": ["a", "b"]}, "MINOR"),
+        # Relaxations.
+        ({"type": "string", "enum": ["a"]}, {"type": "string"}, "MINOR"),
+        ({"type": "string", "pattern": "^a"}, {"type": "string"}, "MINOR"),
+        ({"type": "number"}, {}, "MINOR"),
+        ({"additionalProperties": False}, {}, "MINOR"),
+        ({"additionalProperties": False}, {"additionalProperties": True}, "MINOR"),
+        ({"required": ["a", "b"]}, {"required": ["a"]}, "MINOR"),
+        # No effect on validation.
+        ({}, {"additionalProperties": True}, "PATCH"),
+        ({"type": "string", "description": "a"}, {"type": "string", "description": "b"}, "PATCH"),
+        ({"type": "string"}, {"type": "string", "x-unit": "bpm"}, "PATCH"),
+        ({"enum": ["a", "b"]}, {"enum": ["b", "a"]}, "PATCH"),
+    ],
+)
+def test_constraint_changes(old, new, expected):
+    assert _classify(old, new) == expected
+
+
+@pytest.mark.parametrize(
+    "branch,expected",
+    [
+        ({"type": "integer", "minimum": 5}, "BREAKING"),
+        ({"type": "integer", "minimum": 0, "multipleOf": 10}, "BREAKING"),
+        ({"type": "integer", "minimum": 0, "description": "reworded"}, "PATCH"),
+    ],
+)
+def test_changes_inside_one_of(branch, expected):
+    old = {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}
+    assert _classify(old, {"oneOf": [branch, {"type": "null"}]}) == expected
+
+
+def test_property_named_like_an_annotation_is_compared():
+    old = {"oneOf": [{"properties": {"description": {"type": "string"}}}]}
+    new = {"oneOf": [{"properties": {"description": {"type": "integer"}}}]}
+    assert _classify(old, new) == "BREAKING"
 
 
 def _git(repo: Path, *args: str) -> None:
