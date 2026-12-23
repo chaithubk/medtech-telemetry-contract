@@ -30,7 +30,7 @@ PRs fail when compatibility, version bump, or changelog classification are incon
 ## Release Process
 
 1. Update schema/docs/examples as needed.
-2. Update `VERSION` and add a matching entry to `CHANGELOG.md`.
+2. Update `VERSION`, the `version` fields in `examples/`, and add a matching entry to `CHANGELOG.md`.
 3. Merge to main.
 4. Run release workflow; it validates version/changelog consistency, creates tag `v<version>`, and publishes release notes from changelog.
 

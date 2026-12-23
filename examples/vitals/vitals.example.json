@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0",
+  "version": "3.0.1",
   "patient_id": "patient-001",
   "scenario": "sepsis",
   "scenario_stage": "sepsis_onset",
