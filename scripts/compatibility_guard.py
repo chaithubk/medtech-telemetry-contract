@@ -17,6 +17,43 @@ SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 CHANGELOG_HEADER_RE = re.compile(r"^## \[(?P<version>\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$")
 COMPAT_LINE_RE = re.compile(r"^\s*(BREAKING|MINOR|PATCH|.*backward.*|.*documentation.*)$", re.IGNORECASE)
 
+# Keywords that never affect validation. ``x-*`` extensions are treated the same way.
+ANNOTATION_KEYWORDS = {
+    "$comment",
+    "$id",
+    "$schemaVersion",
+    "default",
+    "description",
+    "examples",
+    "title",
+}
+# Keywords whose values are sub-schemas keyed by an arbitrary name, not by a keyword.
+NAMED_SCHEMA_KEYWORDS = {"$defs", "definitions", "dependencies", "patternProperties", "properties"}
+LOWER_BOUNDS = ("minimum", "exclusiveMinimum", "minLength", "minItems", "minProperties")
+UPPER_BOUNDS = ("maximum", "exclusiveMaximum", "maxLength", "maxItems", "maxProperties")
+# Keywords compare_schema_nodes has a dedicated rule for. Everything else goes
+# through compare_other_constraints, which assumes the worst.
+CLASSIFIED_KEYWORDS = {
+    "additionalProperties",
+    "enum",
+    "properties",
+    "required",
+    "type",
+    *LOWER_BOUNDS,
+    *UPPER_BOUNDS,
+}
+# Independent assertions: dropping one can only accept more payloads.
+RELAXED_WHEN_REMOVED = {
+    "allOf",
+    "anyOf",
+    "const",
+    "format",
+    "multipleOf",
+    "not",
+    "oneOf",
+    "pattern",
+}
+
 
 @dataclass
 class Finding:
@@ -138,14 +175,87 @@ def schema_signature(schema: dict[str, Any]) -> tuple[tuple[str, ...], tuple[str
     return (types, enum_values)
 
 
+def canonical(value: Any) -> str:
+    """Stable text form of a JSON value (unlike ``==``, keeps ``1`` and ``true`` apart)."""
+    return json.dumps(value, sort_keys=True)
+
+
+def strip_annotations(node: Any) -> Any:
+    """Drop keywords that do not affect validation, at every level of a schema."""
+    if isinstance(node, list):
+        return [strip_annotations(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    stripped: dict[str, Any] = {}
+    for key, value in node.items():
+        if key in ANNOTATION_KEYWORDS or key.startswith("x-"):
+            continue
+        if key in NAMED_SCHEMA_KEYWORDS and isinstance(value, dict):
+            stripped[key] = {name: strip_annotations(sub) for name, sub in value.items()}
+        elif key in ("const", "enum"):
+            stripped[key] = value  # data, not a schema
+        else:
+            stripped[key] = strip_annotations(value)
+    return stripped
+
+
+def compare_enum(old: dict[str, Any], new: dict[str, Any], path: str, findings: list[Finding]) -> None:
+    if "enum" not in old and "enum" not in new:
+        return
+    if "enum" not in old:
+        findings.append(Finding("breaking", path, f"Enum added: {new['enum']}"))
+        return
+    if "enum" not in new:
+        findings.append(Finding("minor", path, f"Enum removed: was {old['enum']}"))
+        return
+    old_values = {canonical(v) for v in old["enum"]}
+    new_values = {canonical(v) for v in new["enum"]}
+    if old_values - new_values:
+        findings.append(Finding("breaking", path, f"Enum narrowed: removed {sorted(old_values - new_values)}"))
+    elif new_values - old_values:
+        findings.append(Finding("minor", path, f"Enum expanded: added {sorted(new_values - old_values)}"))
+
+
+def compare_additional_properties(
+    old: dict[str, Any], new: dict[str, Any], path: str, findings: list[Finding]
+) -> None:
+    old_value = strip_annotations(old.get("additionalProperties", True))
+    new_value = strip_annotations(new.get("additionalProperties", True))
+    if canonical(old_value) == canonical(new_value):
+        return
+    kind = "minor" if new_value is True else "breaking"
+    findings.append(Finding(kind, path, f"additionalProperties changed: {old_value} -> {new_value}"))
+
+
+def compare_other_constraints(
+    old: dict[str, Any], new: dict[str, Any], path: str, findings: list[Finding]
+) -> None:
+    """Fail safe on every keyword without a dedicated rule.
+
+    An added or changed constraint is BREAKING, including one nested in a
+    combinator such as ``oneOf``. Add a rule (and a test) to classify a
+    keyword more precisely.
+    """
+    old = strip_annotations(old)
+    new = strip_annotations(new)
+    for keyword in sorted((old.keys() | new.keys()) - CLASSIFIED_KEYWORDS):
+        if keyword not in old:
+            findings.append(Finding("breaking", path, f"Constraint added: {keyword}"))
+        elif keyword not in new:
+            kind = "minor" if keyword in RELAXED_WHEN_REMOVED else "breaking"
+            findings.append(Finding(kind, path, f"Constraint removed: {keyword}"))
+        elif canonical(old[keyword]) != canonical(new[keyword]):
+            findings.append(Finding("breaking", path, f"Constraint changed: {keyword}"))
+
+
 def compare_bounds(old: dict[str, Any], new: dict[str, Any], path: str, findings: list[Finding]) -> None:
-    """Classify numeric minimum/maximum changes.
+    """Classify changes to value, length and count limits.
 
     A tighter bound rejects payloads that were valid before (BREAKING); a looser
     bound accepts more (MINOR). A bound that appears is a tightening, one that
     disappears is a relaxation.
     """
-    for keyword, tighter in (("minimum", lambda o, n: n > o), ("maximum", lambda o, n: n < o)):
+    for keyword in LOWER_BOUNDS + UPPER_BOUNDS:
         old_bound = old.get(keyword)
         new_bound = new.get(keyword)
         if old_bound == new_bound:
@@ -154,7 +264,7 @@ def compare_bounds(old: dict[str, Any], new: dict[str, Any], path: str, findings
             findings.append(Finding("breaking", path, f"Bound added: {keyword}={new_bound}"))
         elif new_bound is None:
             findings.append(Finding("minor", path, f"Bound removed: {keyword} was {old_bound}"))
-        elif tighter(old_bound, new_bound):
+        elif (new_bound > old_bound) == (keyword in LOWER_BOUNDS):
             findings.append(Finding("breaking", path, f"Bound narrowed: {keyword} {old_bound} -> {new_bound}"))
         else:
             findings.append(Finding("minor", path, f"Bound widened: {keyword} {old_bound} -> {new_bound}"))
@@ -172,22 +282,15 @@ def compare_schema_nodes(old: dict[str, Any], new: dict[str, Any], path: str, fi
         findings.append(
             Finding("minor", path, f"Type widened: {sorted(old_types)} -> {sorted(new_types)}")
         )
+    elif new_types and not old_types:
+        findings.append(Finding("breaking", path, f"Type added: {sorted(new_types)}"))
+    elif old_types and not new_types:
+        findings.append(Finding("minor", path, f"Type removed: was {sorted(old_types)}"))
 
-    old_enum = old.get("enum")
-    new_enum = new.get("enum")
-    if isinstance(old_enum, list) and isinstance(new_enum, list):
-        old_set = set(old_enum)
-        new_set = set(new_enum)
-        if not old_set.issubset(new_set):
-            findings.append(
-                Finding("breaking", path, f"Enum narrowed: removed {sorted(old_set - new_set)}")
-            )
-        elif not new_set.issubset(old_set):
-            findings.append(
-                Finding("minor", path, f"Enum expanded: added {sorted(new_set - old_set)}")
-            )
-
+    compare_enum(old, new, path, findings)
     compare_bounds(old, new, path, findings)
+    compare_additional_properties(old, new, path, findings)
+    compare_other_constraints(old, new, path, findings)
 
     old_props = old.get("properties") if isinstance(old.get("properties"), dict) else {}
     new_props = new.get("properties") if isinstance(new.get("properties"), dict) else {}
@@ -227,6 +330,15 @@ def compare_schema_nodes(old: dict[str, Any], new: dict[str, Any], path: str, fi
                 "breaking",
                 f"{path}/required",
                 f"New required fields: {new_required_fields}",
+            )
+        )
+    dropped_required_fields = sorted(old_required - new_required)
+    if dropped_required_fields:
+        findings.append(
+            Finding(
+                "minor",
+                f"{path}/required",
+                f"No longer required: {dropped_required_fields}",
             )
         )
 

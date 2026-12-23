@@ -11,7 +11,7 @@ Moved from the root README.
 
 Compatibility classes:
 
-- `BREAKING`: removed/renamed fields, enum narrowing, type narrowing/change, or newly required fields.
+- `BREAKING`: removed/renamed fields, enum narrowing, type narrowing/change, newly required fields, or any added or changed constraint the guard has no rule for.
 - `MINOR`: backward-compatible additions or relaxations.
 - `PATCH`: documentation-only or non-contract changes.
 
@@ -22,7 +22,7 @@ On pull requests, CI:
 
 1. Validates the canonical schema and canonical example.
 2. Compares the current schema against the latest released SemVer tag.
-3. Detects removed/renamed fields, type changes, enum narrowing, and new required fields.
+3. Detects removed/renamed fields, type changes, enum narrowing, new required fields and constraint changes. A keyword without a rule in `scripts/compatibility_guard.py` is classed `BREAKING`; add a rule and a test to classify it more precisely.
 4. Classifies compatibility as `BREAKING`, `MINOR`, or `PATCH`.
 5. Fails if `CHANGELOG.md` and `VERSION` do not match the detected compatibility impact.
 

@@ -58,7 +58,7 @@ export function validateVitals(payload) {
 
 A change is classified as:
 
-- `BREAKING`: removed/renamed fields, enum narrowing, type narrowing/change, or newly required fields.
+- `BREAKING`: removed/renamed fields, enum narrowing, type narrowing/change, newly required fields, or any added or changed constraint the guard has no rule for.
 - `MINOR`: backward-compatible additions (new optional fields, enum expansion, relaxed constraints).
 - `PATCH`: documentation-only or non-contract repository changes.
 
