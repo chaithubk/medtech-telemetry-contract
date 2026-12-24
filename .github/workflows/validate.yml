@@ -43,6 +43,14 @@ jobs:
               -d "examples/predictions/${name}.example.json"
           done
 
+      - name: Validate alarm schemas and examples
+        run: |
+          for name in alarm-state alarm-event alarm-ack; do
+            ajv compile --spec=draft7 -s "schemas/alarms/${name}.schema.json"
+            ajv validate --spec=draft7 -s "schemas/alarms/${name}.schema.json" \
+              -d "examples/alarms/${name}.example.json"
+          done
+
   tests:
     name: Contract tests
     runs-on: ubuntu-latest

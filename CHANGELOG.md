@@ -4,6 +4,20 @@ All notable changes to this contract repository are documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning.
 
+## [3.1.0] - 2026-12-24
+
+### Compatibility
+MINOR (three new schemas; vitals and prediction schemas unchanged)
+
+### Added
+- `schemas/alarms/alarm-state.schema.json`: retained snapshot of every current alarm on `medtech/alarms/state`. Single writer: medtech-edge-analytics.
+- `schemas/alarms/alarm-event.schema.json`: one message per alarm transition on `medtech/alarms/events`. Single writer: medtech-edge-analytics.
+- `schemas/alarms/alarm-ack.schema.json`: acknowledgement request on `medtech/alarms/ack`. Single writer: medtech-clinician-ui.
+- `docs/alarms.md` and `docs/adr/0004-alarm-ownership.md`: states, semantics and ownership.
+
+### Migration
+None for existing consumers. Services that use the alarm topics pin 3.1.0 and need matching broker ACL entries.
+
 ## [3.0.1] - 2026-12-19
 
 ### Compatibility
