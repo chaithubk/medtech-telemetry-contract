@@ -1,0 +1,8 @@
+{
+  "version": "3.1.0",
+  "ack_id": "k-0001",
+  "alarm_id": "a-0001",
+  "patient_id": "demo-sepsis-001",
+  "actor_id": "user-01",
+  "timestamp_ms": 1766600039500
+}
