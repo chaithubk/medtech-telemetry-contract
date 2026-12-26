@@ -55,26 +55,26 @@
     },
     "hr": {
       "type": "number",
-      "description": "Heart rate in beats per minute (bpm).",
-      "minimum": 20,
+      "description": "Heart rate in beats per minute (bpm). 0: the sensor works and finds no heartbeat. Never send 0 for a disconnected sensor.",
+      "minimum": 0,
       "maximum": 300
     },
     "bp_sys": {
       "type": "number",
-      "description": "Systolic blood pressure in mmHg.",
-      "minimum": 30,
+      "description": "Systolic blood pressure in mmHg. 0: the sensor works and finds no pulse. Never send 0 for a disconnected sensor.",
+      "minimum": 0,
       "maximum": 300
     },
     "bp_dia": {
       "type": "number",
-      "description": "Diastolic blood pressure in mmHg.",
-      "minimum": 10,
+      "description": "Diastolic blood pressure in mmHg. 0: the sensor works and finds no pulse. Never send 0 for a disconnected sensor.",
+      "minimum": 0,
       "maximum": 200
     },
     "o2_sat": {
       "type": "number",
-      "description": "Peripheral oxygen saturation as a percentage (SpO2, %).",
-      "minimum": 30,
+      "description": "Peripheral oxygen saturation as a percentage (SpO2, %). 0: the sensor is on the patient and finds no pulse. Never send 0 for a disconnected sensor.",
+      "minimum": 0,
       "maximum": 100
     },
     "temperature": {
@@ -85,8 +85,8 @@
     },
     "respiratory_rate": {
       "type": "number",
-      "description": "Respiratory rate in breaths per minute (breaths/min).",
-      "minimum": 2,
+      "description": "Respiratory rate in breaths per minute (breaths/min). 0: the sensor works and finds no breath. Never send 0 for a disconnected sensor.",
+      "minimum": 0,
       "maximum": 80
     },
     "wbc": {
