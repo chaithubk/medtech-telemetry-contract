@@ -4,6 +4,20 @@ All notable changes to this contract repository are documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning.
 
+## [3.2.0] - 2026-12-26
+
+### Compatibility
+MINOR (five lower limits relaxed to 0; every payload valid against 3.1.0 stays valid)
+
+### Changed
+- `vitals.schema.json`: `minimum` is 0 for `hr` (was 20), `bp_sys` (30), `bp_dia` (10), `o2_sat` (30) and `respiratory_rate` (2). A 0 is a measurement: the sensor works and finds no heartbeat, breath or pulse. Before this, consumers rejected the whole message of a patient in cardiac arrest, so no HIGH alarm was raised.
+- `docs/adr/0002-vitals-validity-ranges.md`: amendment with the options considered and the rule for faulty sensors.
+- `docs/alarms.md`: an acknowledged alarm returns to `ACTIVE_UNACKED` when the patient gets clearly worse. No alarm schema change.
+
+### Migration
+- Producers: send 0 only when a working sensor finds nothing. For a disconnected sensor, withhold the sample.
+- Consumers: update the pin. A consumer on 3.0 or 3.1 keeps rejecting these samples and stays blind to a cardiac arrest. Check that no code treats 0 as "missing", and do not feed such a sample to a model that was not developed for it.
+
 ## [3.1.0] - 2026-12-24
 
 ### Compatibility

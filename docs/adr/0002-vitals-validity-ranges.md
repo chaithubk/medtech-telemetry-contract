@@ -1,6 +1,6 @@
 # ADR 0002: Shared Vitals Validity Ranges
 
-- Status: Accepted
+- Status: Accepted, amended 2026-12-26 (contract 3.2.0, see Amendment)
 - Date: 2026-12-19
 - Deciders: Contract maintainers
 
@@ -18,7 +18,7 @@ A heart rate above 180 bpm is real in sepsis, so edge can drop genuine readings,
 
 ### 1. What the range means
 
-The range is a **physiological plausibility limit**: it rejects only values that cannot be a real measurement of a living patient (sensor fault, unit error, transport corruption). It is deliberately wider than any clinical alert threshold. Alarm thresholds are a separate concern (Phase 3, IEC 60601-1-8) and must not be encoded here.
+The range is a **plausibility limit**: it rejects only values that cannot be a real measurement (sensor fault, unit error, transport corruption). It is deliberately wider than any clinical alert threshold. Alarm thresholds are a separate concern (Phase 3, IEC 60601-1-8) and must not be encoded here.
 
 Bounds are inclusive. `NaN` and `Infinity` are always out of range.
 
@@ -26,12 +26,12 @@ Bounds are inclusive. `NaN` and `Infinity` are always out of range.
 
 | Field | Unit | Min | Max | Current edge | Basis |
 |---|---|---|---|---|---|
-| `hr` | bpm | 20 | 300 | 30-180 | Ventricular rates reach ~300 bpm in atrial flutter with 1:1 conduction and in ventricular tachyarrhythmia [1]; complete heart block can run in the 20s [1]. Outer envelope in benchmark data cleaning is 0-350 [2]. |
-| `bp_sys` | mmHg | 30 | 300 | 60-200 | Profound shock is reported with systolic pressure in the 30s-40s under invasive monitoring; hypertensive emergencies exceed 250 [3]. Outer envelope 0-375 [2]. |
-| `bp_dia` | mmHg | 10 | 200 | 30-130 | Same sources as `bp_sys`; diastolic pressure collapses in vasodilatory shock [3]. Outer envelope 0-375 [2]. |
-| `o2_sat` | % | 30 | 100 | 50-100 | Pulse oximeters are accuracy-validated for 70-100% only [4]; readings between 30 and 70 are real but imprecise, below 30 is not survivable and indicates probe loss. The schema already caps at 100. |
+| `hr` | bpm | 0 | 300 | 30-180 | Ventricular rates reach ~300 bpm in atrial flutter with 1:1 conduction and in ventricular tachyarrhythmia [1]; complete heart block can run in the 20s [1]. 0: no heartbeat. Outer envelope in benchmark data cleaning is 0-350 [2]. |
+| `bp_sys` | mmHg | 0 | 300 | 60-200 | Profound shock is reported with systolic pressure in the 30s-40s under invasive monitoring; hypertensive emergencies exceed 250 [3]. 0: no pulse. Outer envelope 0-375 [2]. |
+| `bp_dia` | mmHg | 0 | 200 | 30-130 | Same sources as `bp_sys`; diastolic pressure collapses in vasodilatory shock [3]. 0: no pulse. Outer envelope 0-375 [2]. |
+| `o2_sat` | % | 0 | 100 | 50-100 | Pulse oximeters are accuracy-validated for 70-100% only [4]; readings between 30 and 70 are real but imprecise, 0: no pulse. The schema already caps at 100. |
 | `temperature` | C | 25 | 45 | 32-42 | Lowest documented survival from accidental hypothermia is 13.7 C [5], but a monitored inpatient sample below 25 C is not credible; heat illness above 45 C is incompatible with life [6]. Outer envelope 14.2-47 [2]. |
-| `respiratory_rate` | breaths/min | 2 | 80 | 5-60 | Adult tachypnea in severe distress reaches the 60s; agonal breathing is 2-4 [7]. Outer envelope 0-330 [2]. |
+| `respiratory_rate` | breaths/min | 0 | 80 | 5-60 | Adult tachypnea in severe distress reaches the 60s; agonal breathing is 2-4 [7]. 0: no breath. Outer envelope 0-330 [2]. |
 | `wbc` | 10^3/uL | 0.1 | 500 | 0.5-100 | Hyperleukocytosis in leukaemia commonly exceeds 100 and is reported above 400 [8]; agranulocytosis falls below 0.5. |
 | `lactate` | mmol/L | 0.1 | 30 | 0.1-30 | Severe lactic acidosis is reported into the 20s [9]; sepsis guidance acts at 2 and above [10], far below this limit. Unchanged from edge. |
 | `creatinine` | mg/dL | 0.1 | 30 | 0.1-30 | Dialysis-dependent kidney failure reaches the 20s; AKI staging is defined at multiples of baseline [11]. Unchanged from edge. |
@@ -55,6 +55,31 @@ Rationale: by construction the limits exclude values that cannot be real, so an 
 - This ADR changes no schema file. The matching `minimum`/`maximum` keywords ship with the next contract release in Phase 3, as a MINOR or BREAKING change decided against the compatibility guard at that time.
 - Until then edge and cloud enforce the limits in code, with boundary tests at each limit. Producers (vitals-publisher) already validate against the vendored schema and must keep generating values inside these limits.
 - The table in this ADR is the single source of truth until the schema carries the bounds.
+
+## Amendment 2026-12-26: a stopped heart is a measurement
+
+The first version set the lower limits for a living patient: `hr` 20, `bp_sys` 30, `bp_dia` 10, `o2_sat` 30, `respiratory_rate` 2. A patient in cardiac arrest is outside all of them, so every consumer rejected the message. In a simulation staff saw `VITALS_STALE` (MEDIUM) and then `VITALS_REJECTED` (LOW), and no HIGH alarm.
+
+**Decision:** the lower limit of these five fields is 0. A 0 means that a working sensor finds no heartbeat, breath or pulse.
+
+**Faulty sensors stay distinguishable:**
+
+| Situation | Producer sends | Result |
+|---|---|---|
+| Heart, breathing or pulse stopped | 0 | Accepted. Edge raises HIGH patient alarms |
+| Impossible reading | The value, for example -1 or 900 | Rejected. Technical alarm `VITALS_REJECTED` |
+| Sensor disconnected | Nothing | Technical alarm `VITALS_STALE` |
+
+**Options considered:**
+
+| Option | Why not |
+|---|---|
+| Keep the limits, raise `VITALS_REJECTED` to HIGH | A loose cable and an arrest would look the same |
+| Edge reads `hr` from a rejected message | The publisher, screen and cloud would still refuse it, and edge would act on data that breaks the contract |
+| Add a cardiac arrest flag or a per-signal status | Clearer, but consumers on an older pin drop the unknown field and reject the 0 anyway |
+| Allow `null` for "no reading" | Breaking for every consumer. The better long-term answer for a single disconnected sensor |
+
+**Known limits:** a sample cannot say that one sensor is disconnected, so the whole sample is withheld. A producer that wrongly sends 0 for a loose sensor causes a false HIGH alarm. That is accepted, because a missed arrest is worse. Values between 0 and the old limits are accepted too.
 
 ## Consequences
 

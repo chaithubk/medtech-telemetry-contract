@@ -18,12 +18,12 @@ ADR_PATH = ROOT / "docs" / "adr" / "0002-vitals-validity-ranges.md"
 
 # Mirrors the ADR 0002 table. test_schema_matches_adr_table keeps this honest.
 LIMITS = {
-    "hr": (20, 300),
-    "bp_sys": (30, 300),
-    "bp_dia": (10, 200),
-    "o2_sat": (30, 100),
+    "hr": (0, 300),
+    "bp_sys": (0, 300),
+    "bp_dia": (0, 200),
+    "o2_sat": (0, 100),
     "temperature": (25, 45),
-    "respiratory_rate": (2, 80),
+    "respiratory_rate": (0, 80),
     "wbc": (0.1, 500),
     "lactate": (0.1, 30),
     "creatinine": (0.1, 30),
@@ -68,6 +68,11 @@ def test_limits_are_inclusive_and_exact(field, limits):
     assert _errors(_with(field, hi)) == []
     assert _errors(_with(field, lo - step))
     assert _errors(_with(field, hi + step))
+
+
+def test_a_cardiac_arrest_is_a_valid_message():
+    stopped = dict.fromkeys(("hr", "respiratory_rate", "o2_sat", "bp_sys", "bp_dia"), 0)
+    assert _errors({**EXAMPLE, **stopped}) == []
 
 
 def test_infinity_rejected():
