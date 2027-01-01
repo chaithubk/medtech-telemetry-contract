@@ -11,7 +11,7 @@ Moved from the root README.
 
 Compatibility classes:
 
-- `BREAKING`: removed/renamed fields, enum narrowing, type narrowing/change, newly required fields, or any added or changed constraint the guard has no rule for.
+- `BREAKING`: removed/renamed fields, enum narrowing, type narrowing/change, newly required fields, a new optional field inside a nested object with `additionalProperties: false`, or any added or changed constraint the guard has no rule for. Consumers on an older pin strip unknown fields at the top level only (ADR 0003), so a nested closed object still rejects the new field.
 - `MINOR`: backward-compatible additions or relaxations.
 - `PATCH`: documentation-only or non-contract changes.
 
