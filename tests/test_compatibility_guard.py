@@ -95,6 +95,38 @@ def test_changes_inside_one_of(branch, expected):
     assert _classify(old, {"oneOf": [branch, {"type": "null"}]}) == expected
 
 
+_CLOSED = {"type": "object", "additionalProperties": False, "properties": {"a": {"type": "string"}}}
+_OPEN = {"type": "object", "properties": {"a": {"type": "string"}}}
+
+
+@pytest.mark.parametrize(
+    "old,added,expected",
+    [
+        # Older consumers strip unknown fields at the top level only.
+        (_CLOSED, {"b": {"type": "string"}}, "BREAKING"),
+        (_OPEN, {"b": {"type": "string"}}, "MINOR"),
+    ],
+)
+def test_new_optional_field_in_nested_object(old, added, expected):
+    new = {**old, "properties": {**old["properties"], **added}}
+    assert _classify(old, new) == expected
+
+
+def test_new_optional_field_at_the_root_is_minor():
+    old = {"type": "object", "additionalProperties": False, "properties": {"a": {"type": "string"}}}
+    new = {**old, "properties": {**old["properties"], "b": {"type": "string"}}}
+    findings: list = []
+    guard.compare_schema_nodes(old, new, "schemas/x.schema.json#", findings)
+    assert guard.classify(findings) == "MINOR"
+
+
+def test_new_field_inside_array_items_is_breaking():
+    # medtech/alarms/state keeps each alarm in a closed object under items.
+    old = {"type": "array", "items": _CLOSED}
+    new = {"type": "array", "items": {**_CLOSED, "properties": {**_CLOSED["properties"], "b": {"type": "string"}}}}
+    assert _classify(old, new) == "BREAKING"
+
+
 def test_property_named_like_an_annotation_is_compared():
     old = {"oneOf": [{"properties": {"description": {"type": "string"}}}]}
     new = {"oneOf": [{"properties": {"description": {"type": "integer"}}}]}

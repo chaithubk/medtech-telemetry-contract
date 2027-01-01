@@ -301,10 +301,19 @@ def compare_schema_nodes(old: dict[str, Any], new: dict[str, Any], path: str, fi
     for name in sorted(old_props.keys() - new_props.keys()):
         findings.append(Finding("breaking", f"{path}/properties/{name}", "Removed field"))
 
+    # Consumers on an older pin strip unknown fields at the top level only
+    # (helpers/python/contract_compat.py, ADR 0003). Below the root, a closed
+    # object (additionalProperties: false) rejects a field it does not know, and
+    # with it the whole payload, so a new optional field there is BREAKING too.
+    nested_closed = not path.endswith("#") and new.get("additionalProperties") is False
     added_props = sorted(new_props.keys() - old_props.keys())
     for name in added_props:
-        kind = "breaking" if name in new_required else "minor"
-        details = "New required field" if kind == "breaking" else "New optional field"
+        if name in new_required:
+            kind, details = "breaking", "New required field"
+        elif nested_closed:
+            kind, details = "breaking", "New optional field in a nested closed object"
+        else:
+            kind, details = "minor", "New optional field"
         findings.append(Finding(kind, f"{path}/properties/{name}", details))
 
     # Heuristic rename detection: removed + added field with similar signature in same object scope.

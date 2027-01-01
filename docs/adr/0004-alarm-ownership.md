@@ -28,7 +28,7 @@ This is an educational project, not a medical device. The states and rules are d
 
 - The UI is no longer subscribe-only. It gains write access to one topic and needs a sign-in before it may publish.
 - Broker ACLs and the cloud bridge need entries for the new topics.
-- ADR 0003 strips unknown fields only at the top level. A field added inside an `alarms` item would make a consumer on an older pin reject the whole snapshot, although the guard classes it MINOR. Treat such a change as BREAKING until consumers also strip nested fields.
+- ADR 0003 strips unknown fields only at the top level. A field added inside an `alarms` item would make a consumer on an older pin reject the whole snapshot, so it is BREAKING until consumers also strip nested fields. The guard reports it as BREAKING (amended 2027-01-01: a change under `items` already was; a new optional field in any nested closed object now is too).
 - Removing the cloud's alerts and acknowledge route is a breaking cloud API change and ships in that repo.
 
 ## Alternatives considered
