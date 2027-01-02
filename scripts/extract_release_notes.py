@@ -35,11 +35,22 @@ def extract_section(changelog: str, version: str) -> str:
     return "\n".join(out).strip() + "\n"
 
 
+def to_release_notes(section: str, version: str, repo_url: str, previous_tag: str | None) -> str:
+    """Match the heading and the closing link of the release notes in the other medtech repos."""
+    notes = section.replace(f"## [{version}] - ", f"## v{version} - ", 1)
+    if previous_tag:
+        span = f"{previous_tag}...v{version}"
+        notes += f"\n**Full changelog:** [{span}]({repo_url}/compare/{span})\n"
+    return notes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Extract changelog section for release notes")
     parser.add_argument("--version", required=True)
     parser.add_argument("--changelog", default="CHANGELOG.md")
     parser.add_argument("--output", default="release-notes.md")
+    parser.add_argument("--repo-url", default="https://github.com/chaithubk/medtech-telemetry-contract")
+    parser.add_argument("--previous-tag", help="Last released tag, for the comparison link")
     args = parser.parse_args()
 
     changelog = Path(args.changelog).read_text(encoding="utf-8")
@@ -49,7 +60,8 @@ def main() -> int:
         print(f"::error::{exc}", file=sys.stderr)
         return 1
 
-    Path(args.output).write_text(section, encoding="utf-8")
+    notes = to_release_notes(section, args.version, args.repo_url, args.previous_tag)
+    Path(args.output).write_text(notes, encoding="utf-8")
     print(f"Wrote release notes to {args.output}")
     return 0
 
