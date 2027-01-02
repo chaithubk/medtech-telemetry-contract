@@ -1,0 +1,143 @@
+name: CI
+
+# Required check for the main ruleset: "CI Status". It always reports, and fails
+# when any job below fails or is cancelled.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  workflow-lint:
+    name: Workflow lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows
+        uses: ./.github/actions/lint-workflows
+
+  validate:
+    name: Schema validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "20"
+
+      - name: Install AJV CLI
+        run: npm install --global ajv-cli@5
+
+      - name: Compile the vitals schema
+        run: ajv compile -s schemas/vitals/vitals.schema.json
+
+      - name: Validate the vitals example
+        run: ajv validate --spec=draft7 -s schemas/vitals/vitals.schema.json -d examples/vitals/vitals.example.json
+
+      - name: Validate prediction schemas and examples
+        run: |
+          for name in predictions prediction-status; do
+            ajv compile --spec=draft7 -s "schemas/predictions/${name}.schema.json"
+            ajv validate --spec=draft7 -s "schemas/predictions/${name}.schema.json" \
+              -d "examples/predictions/${name}.example.json"
+          done
+
+      - name: Validate alarm schemas and examples
+        run: |
+          for name in alarm-state alarm-event alarm-ack; do
+            ajv compile --spec=draft7 -s "schemas/alarms/${name}.schema.json"
+            ajv validate --spec=draft7 -s "schemas/alarms/${name}.schema.json" \
+              -d "examples/alarms/${name}.example.json"
+          done
+
+  test:
+    name: Contract tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python environment
+        uses: ./.github/actions/setup-python-env
+        with:
+          pip-cache: "false"
+          packages: pytest jsonschema
+
+      - name: Run contract tests
+        run: pytest tests -q
+
+  compatibility:
+    name: Compatibility guard
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python environment
+        uses: ./.github/actions/setup-python-env
+        with:
+          pip-cache: "false"
+
+      - name: Find the latest released SemVer tag
+        id: latest_tag
+        run: |
+          LATEST_TAG=$(git tag -l "v*" --sort=-v:refname | head -n1)
+          echo "latest_tag=${LATEST_TAG}" >> "$GITHUB_OUTPUT"
+          if [ -n "${LATEST_TAG}" ]; then
+            echo "Latest released tag: ${LATEST_TAG}"
+          else
+            echo "No existing SemVer tag found; governance checks run without a baseline diff."
+          fi
+
+      - name: Run compatibility and governance checks
+        env:
+          BASE_TAG: ${{ steps.latest_tag.outputs.latest_tag }}
+        run: python3 scripts/compatibility_guard.py --all-schemas --base-tag "${BASE_TAG}"
+
+  # Aggregate gate: the single required check for the main ruleset. Lists every
+  # job in this workflow; skipped jobs count as passed, failed/cancelled do not.
+  ci-status:
+    name: CI Status
+    if: always()
+    needs: [workflow-lint, validate, test, compatibility]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Evaluate job results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if echo "$RESULTS" | jq -e 'any(.[]; .result == "failure" or .result == "cancelled")' >/dev/null; then
+            echo "::error::One or more CI jobs failed or were cancelled."
+            exit 1
+          fi
