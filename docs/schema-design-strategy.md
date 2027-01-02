@@ -157,7 +157,7 @@ CHANGELOG.md                           # Unified: aggregates all domain releases
 
 ### Multi-Domain CI Workflow
 
-**validate.yml detects changed domains:**
+**ci.yml detects changed domains:**
 ```yaml
 - name: Detect changed domains
   run: |

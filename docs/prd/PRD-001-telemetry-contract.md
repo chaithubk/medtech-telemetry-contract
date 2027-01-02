@@ -77,7 +77,7 @@ The **MedTech Telemetry Contract** is the single, schema-governed source of trut
 - Canonical JSON Schema for the **vitals payload** (`vitals.schema.json`)
 - Canonical JSON Schema for the **prediction payload** (defined via manifest)
 - Governance manifest (`vitals.schema-manifest.yml`) with semantic version, field registry, and compatibility flags
-- GitHub Actions workflows: `validate.yml`, `release.yml`, `notify-consumers-on-release.yml`
+- GitHub Actions workflows: `ci.yml`, `release.yml`, `notify-consumers-on-release.yml`
 - Versioned release artifacts published to GitHub Releases
 - Cross-repo consumer dispatch fan-out on every release
 
@@ -95,7 +95,7 @@ The **MedTech Telemetry Contract** is the single, schema-governed source of trut
 
 ### FR-001: Schema Validation
 
-Every pull request that modifies `schemas/vitals/vitals.schema.json` MUST trigger `validate.yml`, which:
+Every pull request that modifies `schemas/vitals/vitals.schema.json` MUST trigger `ci.yml`, which:
 1. Validates the schema is well-formed JSON Schema (Draft-07)
 2. Validates the manifest version is bumped appropriately
 3. Runs a sample-payload smoke test against the new schema

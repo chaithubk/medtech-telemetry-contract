@@ -34,8 +34,13 @@ medtech-telemetry-contract/
 │   └── extract_release_notes.py
 ├── CHANGELOG.md
 ├── VERSION
-└── .github/workflows/
-        ├── validate.yml
+└── .github/
+    ├── actions/
+    │   ├── lint-workflows/
+    │   └── setup-python-env/
+    └── workflows/
+        ├── ci.yml
+        ├── notify-consumers-on-release.yml
         └── release.yml
 ```
 

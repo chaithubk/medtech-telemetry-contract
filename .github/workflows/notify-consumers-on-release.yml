@@ -1,5 +1,9 @@
-name: Notify consumers on contract release
+name: Notify Consumers on Release
 
+# Sends repository_dispatch "contract-release-published" to every consumer.
+# release.yml dispatches this workflow explicitly, because a release created with
+# GITHUB_TOKEN does not fire the `release` event; that event still covers releases
+# published by hand.
 on:
   release:
     types: [published]
@@ -15,9 +19,18 @@ on:
         type: boolean
         default: true
 
+# Dispatches use the CD_PAT secret, so the workflow token needs no scopes.
+permissions: {}
+
+concurrency:
+  group: notify-consumers-${{ github.event.release.tag_name || inputs.test_tag }}
+  cancel-in-progress: false
+
 jobs:
   notify-consumers:
-    runs-on: ubuntu-latest
+    name: Notify ${{ matrix.consumer.repo }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     env:
       TAG: ${{ github.event.release.tag_name || inputs.test_tag }}
     strategy:
@@ -42,26 +55,28 @@ jobs:
 
       - name: Dry run notice
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
-        run: |
-          echo "::warning::Dry run enabled. No consumer dispatches will be sent."
+        run: echo "::warning::Dry run enabled. No consumer dispatches will be sent."
 
-      - name: Dispatch contract-release-published to ${{ matrix.consumer.owner }}/${{ matrix.consumer.repo }}
+      - name: Dispatch contract-release-published
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ secrets.CD_PAT }}
           CONSUMER_OWNER: ${{ matrix.consumer.owner }}
           CONSUMER_REPO: ${{ matrix.consumer.repo }}
         run: |
-          echo "Notifying $CONSUMER_OWNER/$CONSUMER_REPO of release $TAG"
-          gh api repos/$CONSUMER_OWNER/$CONSUMER_REPO/dispatches \
+          echo "Notifying ${CONSUMER_OWNER}/${CONSUMER_REPO} of release ${TAG}"
+          gh api "repos/${CONSUMER_OWNER}/${CONSUMER_REPO}/dispatches" \
             -X POST \
             -f event_type=contract-release-published \
-            -f client_payload[tag]="$TAG"
-          echo "✓ Dispatch sent successfully"
+            -f "client_payload[tag]=${TAG}"
+          echo "Dispatch sent"
 
       - name: Log dispatch result
         if: always()
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_URL: ${{ github.event.release.html_url || 'n/a (workflow_dispatch)' }}
         run: |
-          echo "Event name: ${{ github.event_name }}"
-          echo "Release tag: $TAG"
-          echo "Release URL: ${{ github.event.release.html_url || 'n/a (workflow_dispatch)' }}"
+          echo "Event name: ${EVENT_NAME}"
+          echo "Release tag: ${TAG}"
+          echo "Release URL: ${RELEASE_URL}"
